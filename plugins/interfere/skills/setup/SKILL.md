@@ -23,15 +23,14 @@ Do not retry a write after a timeout or an unclear result. Read the current stat
 ## 2. Install the SDK
 
 - Follow the setup guide for the framework at https://interfere.com/docs. For example, a Vite and React app uses https://interfere.com/docs/sdk/vite.
-- Never read, print, copy or validate a secret key from the user's machine, such as the environment, `.env` files or CI secrets, and never write a secret key into a file. The user sets every secret value themselves.
+- Before you reuse an Interfere key found in the environment, `.env` files or CI secrets, check it with `validateKey`. Reuse it only if the outcome is `valid`.
 - The build needs a workspace secret key with the `release:write` scope, stored as `INTERFERE_API_KEY`. One key publishes releases for every app in the workspace. Do not create a key for an app.
-- Ask the user whether the project already has `INTERFERE_API_KEY` set. If it does not, list the workspace keys with `keys_private_list`. Skip any row with a `surfaceId`: it is a legacy app key, not a workspace key. Read the scopes of each key with `keys_private_get`. Show the user the name, the last 4 characters and the scopes of each key, then ask the user to choose:
-  - **Use an existing key.** Interfere shows a secret only when the key is created, so the user adds it to `.env.local` or to the project's secret manager.
-  - **Create a key for this project.** Ask the user to create a workspace key with the `release:write` scope only in the Interfere dashboard, named after the project and where it builds, for example `my-app (Vercel build)`, and to add it as `INTERFERE_API_KEY` themselves.
-- Never ask the user to paste a secret into the chat.
+- If the project has no valid secret key, list the workspace keys with `keys_private_list`. Skip any row with a `surfaceId`: it is a legacy app key, not a workspace key. Read the scopes of each key with `keys_private_get`. Show the user the name, the last 4 characters and the scopes of each key, then ask the user to choose:
+  - **Use an existing key.** Interfere shows a secret only when the key is created, so the user adds it to `.env.local` or to the project's secret manager. Never ask the user to paste a secret into the chat. When the user confirms, check the key with `validateKey`.
+  - **Create a key for this project.** Call `keys_private_create` without a `surfaceSlug`, with the `release:write` scope only. Name the key after the project and where it builds, for example `my-app (Vercel build)`. Write the returned secret straight into the project's secret store as `INTERFERE_API_KEY`, and do not show it.
 - Recommend a new key when every listed key has more scopes than `release:write`. The build secret goes to CI and to the deployment platform, and a broader key there can change members, billing and other keys.
-- When you add a sample entry to a file such as `.env.example`, use a placeholder value, for example `INTERFERE_API_KEY=YOUR_API_KEY`. Never commit a secret key. Give only the public key a browser prefix such as `VITE_`.
-- The build needs the same keys where it runs in CI and on the deployment platform, not only in local files. List each variable that the user must add there, with its name and where it goes.
+- Store keys in the place the project already uses for secrets. Never commit a secret key. Give only the public key a browser prefix such as `VITE_`.
+- The build needs the same keys where it runs in CI and on the deployment platform, not only in local files. You cannot set those values. List each variable that the user must add there, with its name and where it goes, but not the secret value.
 
 ## 3. Connect GitHub and the deployment platform
 
@@ -45,8 +44,8 @@ Do not retry a write after a timeout or an unclear result. Read the current stat
 Use this step for a backend service, an OpenTelemetry Collector, or a project that already exports OpenTelemetry. Skip it if the project exports no OpenTelemetry data.
 
 - Follow https://interfere.com/docs/sdk/otel-ingestion#export-directly-from-a-service, or the Collector section of the same page if the project exports through a Collector.
-- This step uses a workspace telemetry key, which is different from the secret key of an app. Name its variable `INTERFERE_TELEMETRY_KEY`, so that it does not replace the `INTERFERE_API_KEY` of an app. Where the guide refers to `INTERFERE_API_KEY` in the exporter header, refer to `INTERFERE_TELEMETRY_KEY` instead, using the environment variable syntax of the service or the Collector configuration. In examples you show the user, write the value as `YOUR_TELEMETRY_KEY`, for example `Authorization=Bearer%20YOUR_TELEMETRY_KEY`.
-- The same rules as step 2 apply: never read, validate or write the secret yourself. Ask the user to create a workspace key with the `org:telemetry:write` scope only in the Interfere dashboard, or to reuse one they already have, and to set it as `INTERFERE_TELEMETRY_KEY` in the environment of the service or the Collector. Never commit it.
+- This step uses a workspace telemetry key, which is different from the secret key of an app. Name its variable `INTERFERE_TELEMETRY_KEY`, so that it does not replace the `INTERFERE_API_KEY` of an app. The guide uses `INTERFERE_API_KEY`, so use `INTERFERE_TELEMETRY_KEY` in its place in the exporter header, for example `Authorization=Bearer%20${INTERFERE_TELEMETRY_KEY}`, or `${env:INTERFERE_TELEMETRY_KEY}` in a Collector configuration.
+- Reuse a workspace key only if `validateKey` accepts it. Otherwise create a workspace key with `keys_private_create`, without a `surfaceSlug` and with the `org:telemetry:write` scope. Store it as `INTERFERE_TELEMETRY_KEY` in the environment of the service or the Collector. Never commit it.
 - Add Interfere as one more OTLP exporter. Keep the existing exporters. Do not add an exporter to a service that the Interfere SDK already covers, because each span then arrives twice.
 - Once `serviceActivity` shows spans from a service, link the service to its repository with `setServiceSource`.
 
