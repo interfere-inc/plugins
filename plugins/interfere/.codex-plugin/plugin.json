@@ -1,7 +1,7 @@
 {
   "name": "interfere",
   "description": "Investigate errors, sessions, and releases in your Interfere workspace.",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "author": {
     "name": "Interfere, Inc.",
     "email": "support@interfere.com"
@@ -10,7 +10,7 @@
   "license": "MIT",
   "keywords": ["observability", "debugging", "monitoring", "error-tracking"],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "Interfere",
     "shortDescription": "Investigate production issues",
