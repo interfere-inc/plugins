@@ -10,7 +10,7 @@
   "license": "MIT",
   "keywords": ["observability", "debugging", "monitoring", "error-tracking"],
   "skills": "./skills/",
-  "mcpServers": "./.codex-plugin/mcp.json",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Interfere",
     "shortDescription": "Investigate production issues",
