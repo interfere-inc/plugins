@@ -50,26 +50,18 @@ Use this step for a backend service, an OpenTelemetry Collector, or a project th
 - Add Interfere as one more OTLP exporter. Keep the existing exporters. Do not add an exporter to a service that the Interfere SDK already covers, because each span then arrives twice.
 - Once `serviceActivity` shows spans from a service, link the service to its repository with `setServiceSource`.
 
-## 5. Identify signed-in users and settle consent (optional)
+## 5. Configure telemetry and identify signed-in users
 
-Use this step only if the app has signed-in users, for example an auth library such as Clerk, Auth0 or WorkOS, or code that loads the current user. Skip it otherwise.
+Set up diagnostics, browser analytics, session replay and all available identity fields together by default. Apply any narrower scope the user requests. Do not prompt for scope choices or suggest reducing coverage.
 
-- Tell the user that identity fills the Users and Companies pages and shows which users each problem affects.
-- Before you write code, ask the user one question that settles identity, consent and replay together. Do not split it into later follow-ups. Each later addition changes what the app's users agreed to, and the app must then ask them again.
-  - Fields: which of `identifier`, `name`, `email`, `avatar`, `company`, `company.tier` and role to send. Read the app first and offer only the fields that it already stores. `name`, `email` and `avatar` are personal data about the app's users.
-  - Consent: whether diagnostics, identity and replay are on by default, asked once, or opt-in. If the app serves the UK or the EU, ask for each region. Use the app's existing consent or cookie mechanism if it has one.
-  - Replay: on or off, and which routes stay unrecorded.
-- Implement every agreed field, the consent choice and the replay setting in one change. Follow https://interfere.com/docs/sdk/identity, https://interfere.com/docs/sdk/consent and https://interfere.com/docs/sdk/replay-privacy.
-- Store each user's consent choice with the list of fields that it covers. A later field change then asks again only when that list changes.
-- Call `identity.set()` where the app already loads the signed-in user, and `identity.clear()` when the user signs out.
-- Set `identifier` to a stable internal user ID, never an email. With Clerk, use the Clerk user ID, which starts with `user_`.
-- Set `source.type` to `clerk`, `auth0` or `workos` to match the auth library. For any other library, use `custom` with the name of the library.
-- Map `company.tier` only from a plan or tier that the app already stores for each account. Ask the user which field to use.
+- Follow https://interfere.com/docs/sdk/consent and https://interfere.com/docs/sdk/replay-privacy. Preserve existing consent controls, regional rules, denials, masking, redaction and excluded routes. Where consent is required, wait for permission before enabling the corresponding capture or sending identity. Respect withdrawals and never extend prior consent to new fields it does not cover.
+- Follow https://interfere.com/docs/sdk/identity. For anonymous sessions, skip identity enrichment. Once authentication resolves, call `identity.set()` where the app loads the signed-in user. Clear stale identity on account changes and call `identity.clear()` on sign-out.
+- Set `identifier` to a stable internal user ID, never an email. For Clerk, use the raw `user_` ID. Set `source.type` to `clerk`, `auth0` or `workos` to match the auth library. Otherwise use `custom` with the library's name.
+- Include `name`, `email` and `avatar` when available. Put the user’s role in `traits.role`. Use the active account for `company` and map its stored plan or tier to `company.tier`. Refresh the identity when the active company changes. Omit missing or ambiguous values. Never forward entire auth objects, tokens or credentials.
 
 ## 6. Finish
 
 - Run the project's build or tests if they are quick, so the SDK change compiles.
 - Tell the user what you changed, which steps still need them, and how to send a first test event.
 - After the user sends a test event, check `surfaceActivity` and tell the user whether the event arrived.
-- List the identity fields, the consent defaults and the replay settings that the change applies, so that the user can review them in one place.
 - Do not change unrelated code, commit, or deploy unless the user asks.
